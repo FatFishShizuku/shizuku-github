@@ -27,7 +27,8 @@ $tok = [regex]::Match($raw, 'gh[pousr]_[A-Za-z0-9_]+').Value
 
 - 直连 `api.github.com` 不通（000）。API 请求前面加 `https://gh-proxy.com/`：
   `https://gh-proxy.com/https://api.github.com/user`
-- `git clone/fetch` 的 https 被全局 `insteadOf` 自动改写到镜像（当前是 `https://gh-proxy.com/https://github.com/`）；`git push` 走 `pushInsteadOf`，是直连，通。
+- `git clone/fetch` 的 https 被全局 `insteadOf` 自动改写到镜像（当前是 `https://gh-proxy.com/https://github.com/`）。
+- `git push` 全局 `pushInsteadOf` 配的是直连；直连通时就这么推。2026-12-21 晚上直连 TLS 握手失败过，这时把 push URL 换成 `https://<user>:<token>@gh-proxy.com/https://github.com/<owner>/<repo>.git` 走镜像，实测能推上去。
 - 镜像会换（旧文档写过 `ghfast.top`，现在实查是 `gh-proxy.com`）。拿不准就 `git config --global --list` 看当前的，别背旧值。
 - 本机没装 `gh` CLI，用 `git` + `curl.exe`。
 - 校园网出口可能整段掐 GitHub（TLS 握手中断）。主人丢链接来、拉不动时，先问一句是不是在校园网。
@@ -66,6 +67,8 @@ git -C <dir> add -A
 git -C <dir> commit -m "initial commit"
 git -C <dir> branch -M main
 git -C <dir> push "https://FatFishShizuku:$tok@github.com/FatFishShizuku/<repo>.git" main
+# 直连推不动（TLS 握手失败）就换成：
+# git -C <dir> push "https://FatFishShizuku:$tok@gh-proxy.com/https://github.com/FatFishShizuku/<repo>.git" main
 ```
 
 - 推完把带 token 的 remote 删掉或改回不带 token 的地址，别把含 token 的 URL 留在 `.git/config`、日志或产物里。
